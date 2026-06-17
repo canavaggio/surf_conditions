@@ -226,6 +226,73 @@ with tab3:
     fig3.update_layout(height=420)
     st.plotly_chart(fig3, use_container_width=True)
 
+import streamlit as st
+import folium
+import pandas as pd
+from streamlit_folium import st_folium
+
+st.subheader("Surf spots & buoy map")
+
+spots = pd.DataFrame([
+    {"name": "Wells Beach", "type": "spot", "lat": 43.30592, "lon": -70.56505},
+    {"name": "Ogunquit Beach", "type": "spot", "lat": 43.25592, "lon": -70.59172},
+    {"name": "Short Sands", "type": "spot", "lat": 43.17425, "lon": -70.60755},
+    {"name": "Higgins Beach", "type": "spot", "lat": 43.5480, "lon": -70.2830},
+])
+
+buoys = pd.DataFrame([
+    {"name": "Buoy 44030 - Western Maine Shelf", "type": "buoy", "lat": 43.179, "lon": -70.426},
+    {"name": "Buoy 44073 - Gulf of Maine Buoy", "type": "buoy", "lat": 43.020, "lon": -70.540},
+    {"name": "Buoy 44007 - Portland - 12 NM SouthEast of Portland", "type": "buoy", "lat": 43.525, "lon": -70.140},
+    
+
+])
+
+all_points = pd.concat([spots, buoys], ignore_index=True)
+
+center_lat = all_points["lat"].mean()
+center_lon = all_points["lon"].mean()
+
+m = folium.Map(
+    location=[center_lat, center_lon],
+    zoom_start=9,
+    tiles="OpenStreetMap"
+)
+
+for _, row in spots.iterrows():
+    folium.Marker(
+        location=[row["lat"], row["lon"]],
+        popup=f"{row['name']} (spot)",
+        tooltip=row["name"],
+        icon=folium.Icon(color="blue", icon="flag")
+    ).add_to(m)
+
+for _, row in buoys.iterrows():
+    folium.Marker(
+        location=[row["lat"], row["lon"]],
+        popup=f"{row['name']} (buoy)",
+        tooltip=row["name"],
+        icon=folium.Icon(color="red", icon="info-sign")
+    ).add_to(m)
+
+buoy_lat = buoys.iloc[0]["lat"]
+buoy_lon = buoys.iloc[0]["lon"]
+
+for _, row in spots.iterrows():
+    folium.PolyLine(
+        locations=[
+            [row["lat"], row["lon"]],
+            [buoy_lat, buoy_lon]
+        ],
+        color="orange",
+        weight=2.5,
+        opacity=0.8
+    ).add_to(m)
+
+st_data = st_folium(m, width=1000, height=600)
+
+if st_data.get("last_clicked"):
+    st.write("Last clicked coordinates:", st_data["last_clicked"])
 st.markdown(
     """
 ### Idées pour demain
